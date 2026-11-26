@@ -13,19 +13,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // --- BAGIAN INI YANG BIKIN ERROR, HAPUS SAJA! ---
-        // User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
-        // ------------------------------------------------
-
-        User::create([
-            'name' => 'Administrator',
-            'email' => 'admin@gmail.com',
-            'password' => Hash::make('admin'),
-            'is_admin' => 1,
-            // 'email_verified_at' => now(),
-        ]);
+        // Aman dijalankan berulang: admin hanya dibuat jika belum ada
+        User::firstOrCreate(
+            ['email' => 'admin@gmail.com'],
+            [
+                'name' => 'Administrator',
+                'password' => Hash::make('admin'),
+                'is_admin' => true,
+            ]
+        );
     }
 }

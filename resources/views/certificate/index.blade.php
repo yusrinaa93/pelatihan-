@@ -32,11 +32,7 @@
                         <tbody class="divide-y divide-slate-100 bg-white text-slate-600">
                             @foreach ($courses as $course)
                                 @continue(is_null($course))
-                                @php(
-                                    $alreadyPrinted = \App\Models\Certificate::where('user_id', auth()->id())
-                                        ->where('pelatihan_id', $course->id)
-                                        ->exists()
-                                )
+                                @php($alreadyPrinted = $printedCourseIds->contains($course->id))
                                 <tr>
                                     <td class="px-4 py-3 font-semibold text-slate-800">
                                         {{ $course->judul }}

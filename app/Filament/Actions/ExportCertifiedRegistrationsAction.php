@@ -4,10 +4,13 @@ namespace App\Filament\Actions;
 
 use App\Exports\CertifiedRegistrationsExport;
 use App\Models\Course;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
-use Filament\Tables\Actions\Action;
 use Maatwebsite\Excel\Facades\Excel;
 
+/**
+ * Header action "Unduh Excel (Lulus)" di halaman daftar Pendaftar.
+ */
 class ExportCertifiedRegistrationsAction
 {
     public static function make(): Action
@@ -26,10 +29,9 @@ class ExportCertifiedRegistrationsAction
             ])
             ->action(function (array $data) {
                 $courseId = $data['pelatihan_id'] ?? null;
+                $filename = 'pendaftar-lulus-sertifikasi' . ($courseId ? "-pelatihan-{$courseId}" : '') . '.xlsx';
 
-                $filename = 'pendaftar-lulus-sertifikasi' . ($courseId ? ('-pelatihan-' . $courseId) : '') . '.xlsx';
-
-                return Excel::download(new CertifiedRegistrationsExport($courseId), $filename);
+                return Excel::download(new CertifiedRegistrationsExport($courseId ? (int) $courseId : null), $filename);
             });
     }
 }

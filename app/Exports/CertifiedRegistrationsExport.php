@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Certificate;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -10,6 +11,8 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class CertifiedRegistrationsExport implements FromCollection, WithHeadings, WithMapping
 {
+    private int $rowNumber = 0;
+
     public function __construct(
         protected ?int $courseId = null,
     ) {}
@@ -17,7 +20,8 @@ class CertifiedRegistrationsExport implements FromCollection, WithHeadings, With
     public function collection(): Collection
     {
         return Certificate::query()
-            ->with(['user', 'pelatihan'])
+            // rekeningBank ikut di-eager-load agar kolom bank tidak query per baris
+            ->with(['user.rekeningBank', 'pelatihan'])
             ->when($this->courseId, fn ($q) => $q->where('pelatihan_id', $this->courseId))
             ->latest('sertifikat.created_at')
             ->get();
@@ -45,21 +49,19 @@ class CertifiedRegistrationsExport implements FromCollection, WithHeadings, With
     }
 
     /**
-     * @param Certificate $row
+     * @param  Certificate  $row
      */
     public function map($row): array
     {
-        static $no = 0;
-        $no++;
-
         $user = $row->user;
+        $bank = $user?->rekeningBank;
 
         return [
-            $no,
+            ++$this->rowNumber,
             $user?->nik,
             $user?->name,
             $user?->tempat_lahir,
-            optional($user?->tanggal_lahir)?->format('Y-m-d'),
+            $this->formatDate($user?->tanggal_lahir),
             $user?->alamat,
             $user?->provinsi,
             $user?->kabupaten,
@@ -67,9 +69,25 @@ class CertifiedRegistrationsExport implements FromCollection, WithHeadings, With
             $user?->kodepos,
             $user?->nomor_wa,
             $user?->email,
-            $user?->bank_name,
-            $user?->bank_account_number,
-            $user?->bank_account_name,
+            $bank?->nama_bank,
+            $bank?->nomor_rekening,
+            $bank?->nama_rekening,
         ];
+    }
+
+    /**
+     * tanggal_lahir tersimpan sebagai string (tidak di-cast), jadi parse dulu.
+     */
+    private function formatDate(mixed $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value)->format('Y-m-d');
+        } catch (\Throwable) {
+            return (string) $value;
+        }
     }
 }

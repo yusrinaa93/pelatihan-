@@ -84,7 +84,7 @@
 @endsection
 
 @push('scripts')
-<script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{{-- SweetAlert2 sudah dimuat di layouts.base --}}
 <script>
     document.getElementById('registrationForm').addEventListener('submit', function(event) {
         event.preventDefault();

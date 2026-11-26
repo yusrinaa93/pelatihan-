@@ -4,8 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
-use App\Models\Course;
+use Illuminate\Support\Carbon;
 
 class Certificate extends Model
 {
@@ -65,11 +64,9 @@ class Certificate extends Model
             return null;
         }
 
-        $tempat = $this->user->tempat_lahir;
-        $tgl = optional($this->user->tanggal_lahir)?->format('d-m-Y');
-
-        $tempat = is_string($tempat) ? trim($tempat) : '';
-        $tgl = is_string($tgl) ? trim($tgl) : '';
+        // tanggal_lahir tersimpan sebagai string (tidak di-cast), jadi parse dulu
+        $tempat = trim((string) $this->user->tempat_lahir);
+        $tgl = $this->user->tanggal_lahir ? Carbon::parse($this->user->tanggal_lahir)->format('d-m-Y') : '';
 
         return trim($tempat . ($tempat && $tgl ? ', ' : '') . $tgl);
     }

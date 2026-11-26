@@ -107,7 +107,11 @@ class Schedule extends Model
             return false;
         }
 
-        // Cek di tabel attendances
+        // Pakai relasi yang sudah di-eager-load (hindari N+1)
+        if ($this->relationLoaded('attendances')) {
+            return $this->attendances->contains('user_id', auth()->id());
+        }
+
         return $this->attendances()
                     ->where('user_id', auth()->id())
                     ->exists();

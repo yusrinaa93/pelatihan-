@@ -2,66 +2,49 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
+use App\Models\CourseRegistration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class CourseRegistrationController extends Controller
 {
     /**
-     * Menampilkan form pendaftaran dan mengirim data user yang login.
+     * Form pendaftaran pelatihan (route dilindungi auth + ensureProfileCompleted).
      */
-    public function create(Request $request, $course = null)
+    public function create($course = null)
     {
-        // Ambil CSRF token dari session
-        $csrfToken = $request->session()->token();
-        
-        // Ambil data user yang sedang login
-        $user = Auth::user();
-        
-        // Kirim CSRF token, data user, dan daftar kursus ke view
-        $courses = \App\Models\Course::all();
         return view('pendaftaran-kursus', [
-            'csrf_token' => $csrfToken,
-            'user' => $user,
+            'user' => Auth::user(),
             'selected_course_id' => $course,
-            'courses' => $courses,
+            'courses' => Course::all(['id', 'judul']),
         ]);
     }
 
     /**
-     * Menyimpan data pendaftaran kursus.
+     * Simpan pendaftaran (dipanggil via fetch, balasan JSON).
      */
     public function store(Request $request)
     {
-        // 1. Validasi data yang masuk dari form
-        $validatedData = $request->validate([
+        $validated = $request->validate([
             'nama' => 'required|string|max:255',
             'email' => 'required|email',
             'pelatihan_id' => 'required|exists:pelatihan,id',
         ]);
 
         try {
-            // 2. Jika user sudah login, tambahkan ke pendaftaran_pelatihan
-            if (Auth::check()) {
-                $user = Auth::user();
+            CourseRegistration::firstOrCreate([
+                'user_id' => Auth::id(),
+                'pelatihan_id' => $validated['pelatihan_id'],
+            ]);
 
-                \App\Models\CourseRegistration::updateOrCreate(
-                    [
-                        'user_id' => $user->id,
-                        'pelatihan_id' => $validatedData['pelatihan_id'],
-                    ],
-                    []
-                );
-            }
-
-            // 3. Kirim balasan sukses dalam format JSON
             return response()->json(['status' => 'success', 'message' => 'Pendaftaran berhasil!']);
+        } catch (\Throwable $e) {
+            report($e);
 
-        } catch (\Exception $e) {
-            // 4. Jika gagal, kirim balasan error dalam format JSON
             return response()->json([
                 'status' => 'error',
-                'message' => 'Gagal menyimpan data: ' . $e->getMessage()
+                'message' => 'Gagal menyimpan data. Silakan coba beberapa saat lagi.',
             ], 500);
         }
     }

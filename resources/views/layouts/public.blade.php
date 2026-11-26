@@ -67,13 +67,10 @@
 
                             @auth
                                 @php($user = Auth::user())
-                                @php($avatarUrl = $user->avatar
-                                    ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar)
-                                    : ($user->profile_photo_path
-                                        ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->profile_photo_path)
-                                        : ($user->avatar_path
-                                            ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_path)
-                                            : ('https://ui-avatars.com/api/?name=' . urlencode($user->name) . '&background=10b981&color=fff'))))
+                                {{-- Kolom avatar & profile_photo_path sudah di-drop; foto profil kini hanya di avatar_path --}}
+                                @php($avatarUrl = $user->avatar_path
+                                    ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_path)
+                                    : 'https://ui-avatars.com/api/?name=' . urlencode($user->name) . '&background=10b981&color=fff')
 
                                 <li class="relative">
                                     <button type="button"

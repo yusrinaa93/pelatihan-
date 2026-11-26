@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
-use Illuminate\Http\Request;
 
 class GuestCourseController extends Controller
 {
@@ -20,16 +19,13 @@ class GuestCourseController extends Controller
         ]);
     }
 
-    // ... method index yang sudah ada biarkan saja ...
-
     /**
      * Menampilkan Halaman Utama (Home).
-     * Dipindahkan dari web.php
      */
     public function home()
     {
         // Mengambil 6 kursus terbaru untuk ditampilkan di beranda
-        $courses = \App\Models\Course::latest()->take(6)->get();
+        $courses = Course::latest()->take(6)->get();
 
         return view('home', [
             'activeNav' => 'home',

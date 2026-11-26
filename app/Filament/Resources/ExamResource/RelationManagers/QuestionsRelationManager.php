@@ -2,20 +2,14 @@
 
 namespace App\Filament\Resources\ExamResource\RelationManagers;
 
-// PASTIKAN SEMUA 'USE' STATEMENT INI ADA
-use Filament\Forms;
-use Filament\Forms\Form; // <-- Ini yang tadi error
-use Filament\Resources\RelationManagers\RelationManager; // <-- Ini yang tadi error
-use Filament\Tables;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-// Impor komponen Form yang kita butuhkan
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-// Impor komponen Tabel yang kita butuhkan
+use Filament\Forms\Form;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
 
 class QuestionsRelationManager extends RelationManager
 {
@@ -58,9 +52,6 @@ class QuestionsRelationManager extends RelationManager
             ->recordTitleAttribute('teks_pertanyaan')
             ->columns([
                 TextColumn::make('teks_pertanyaan')->label('Teks Pertanyaan')->limit(100),
-            ])
-            ->filters([
-                //
             ])
             ->headerActions([
                 Tables\Actions\CreateAction::make()->label('Buat Soal Baru'),

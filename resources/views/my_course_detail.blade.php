@@ -327,37 +327,6 @@
         </div>
     </div>
 
-    {{-- Upload Modal --}}
-    <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm">
-        <div class="w-full max-w-lg rounded-3xl border border-slate-200 bg-white/95 p-6 shadow-2xl shadow-slate-900/20">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-semibold text-slate-900">Upload Tugas</h3>
-                <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-emerald-200 hover:text-emerald-600" data-modal-close>
-                    <i class="fas fa-xmark"></i>
-                </button>
-            </div>
-            <form id="uploadForm" method="POST" enctype="multipart/form-data" class="mt-6 space-y-4">
-                @csrf
-                <label class="flex flex-col gap-2 text-sm font-medium text-slate-600">
-                    Pilih berkas
-                    <input type="file" name="file" required
-                           class="block w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-200">
-                </label>
-                <div class="flex items-center justify-end gap-3">
-                    <button type="button"
-                            class="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 transition hover:border-slate-300"
-                            data-modal-close>
-                        Batal
-                    </button>
-                    <button type="submit"
-                            class="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white shadow transition hover:bg-emerald-400">
-                        <i class="fas fa-cloud-arrow-up"></i>
-                        Upload
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
 @endsection
 
 @push('scripts')
@@ -369,7 +338,7 @@
             Swal.fire({
                 icon: 'success',
                 title: 'Berhasil!',
-                text: "{{ session('success') }}",
+                text: @json(session('success')),
                 timer: 3000,
                 showConfirmButton: false
             });
@@ -379,7 +348,7 @@
             Swal.fire({
                 icon: 'error',
                 title: 'Gagal!',
-                text: "{{ session('error') }}",
+                text: @json(session('error')),
             });
         @endif
 
@@ -506,45 +475,7 @@
             });
         });
 
-        // --- 4. LOGIKA MODAL UPLOAD TUGAS ---
-        const modal = document.getElementById('uploadModal');
-        const uploadForm = document.getElementById('uploadForm');
-        const fileInput = uploadForm?.querySelector('input[type="file"]');
-
-        function openModal() {
-            modal?.classList.remove('hidden');
-            modal?.classList.add('flex');
-        }
-
-        function closeModal() {
-            modal?.classList.add('hidden');
-            modal?.classList.remove('flex');
-            if (fileInput) fileInput.value = '';
-        }
-
-        document.querySelectorAll('[data-duty-upload-trigger]').forEach(trigger => {
-            trigger.addEventListener('click', () => {
-                const dutyId = trigger.dataset.dutyId; // Pastikan di HTML ada data-duty-id
-
-                // Jika tombol trigger ada di dalam form (versi tanpa modal), biarkan logic form yang handle
-                if(trigger.closest('form[data-duty-upload-form]')) return;
-
-                if (!uploadForm) return;
-                // Jika pakai modal, set actionnya
-                // uploadForm.action = ...
-                openModal();
-            });
-        });
-
-        document.querySelectorAll('[data-modal-close]').forEach(btn => {
-            btn.addEventListener('click', closeModal);
-        });
-
-        modal?.addEventListener('click', (event) => {
-            if (event.target === modal) closeModal();
-        });
-
-        // --- 5. LOGIKA SUBMIT FILE TUGAS (FORM LANGSUNG) ---
+        // --- 4. LOGIKA SUBMIT FILE TUGAS (FORM LANGSUNG) ---
         document.querySelectorAll('form[data-duty-upload-form]').forEach((form) => {
             const input = form.querySelector('[data-duty-file-input]');
             const trigger = form.querySelector('[data-duty-upload-trigger]');
@@ -583,6 +514,6 @@
             });
         });
 
-    }); // <-- INI YANG TADI HILANG (Penutup DOMContentLoaded)
+    });
 </script>
 @endpush

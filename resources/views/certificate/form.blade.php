@@ -47,7 +47,7 @@
                         <label class="text-xs font-bold uppercase tracking-wide text-slate-500">Nama Lengkap & Gelar</label>
                         <input type="text" 
                                name="nama" 
-                               value="{{ old('nama', $pendaftarData->nama ?? $user->name) }}" 
+                               value="{{ old('nama', $user->name) }}" 
                                required
                                class="block w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 transition">
                     </div>
@@ -58,7 +58,7 @@
                             <label class="text-xs font-bold uppercase tracking-wide text-slate-500">Tempat Lahir</label>
                             <input type="text" 
                                    name="tempat_lahir" 
-                                   value="{{ old('tempat_lahir', $pendaftarData->tempat_lahir ?? '') }}" 
+                                   value="{{ old('tempat_lahir', $user->tempat_lahir ?? '') }}" 
                                    required
                                    class="block w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 transition">
                         </div>
@@ -66,7 +66,7 @@
                             <label class="text-xs font-bold uppercase tracking-wide text-slate-500">Tanggal Lahir</label>
                             <input type="date" 
                                    name="tanggal_lahir" 
-                                   value="{{ old('tanggal_lahir', $pendaftarData->tanggal_lahir ?? '') }}" 
+                                   value="{{ old('tanggal_lahir', $user->tanggal_lahir ?? '') }}" 
                                    required
                                    class="block w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 transition">
                         </div>
@@ -77,7 +77,7 @@
                         <label class="text-xs font-bold uppercase tracking-wide text-slate-500">Nomor WhatsApp</label>
                         <input type="text" 
                                name="nomor_wa" 
-                               value="{{ old('nomor_wa', $pendaftarData->nomor_wa ?? '') }}" 
+                               value="{{ old('nomor_wa', $user->nomor_wa ?? '') }}" 
                                required
                                class="block w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 transition">
                     </div>

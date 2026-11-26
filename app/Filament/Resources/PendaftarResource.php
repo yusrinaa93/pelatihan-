@@ -3,10 +3,8 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\PendaftarResource\Pages;
-use App\Models\Attendance;
 use App\Models\CourseRegistration;
-use App\Models\DutySubmission;
-use App\Models\ExamResult;
+use App\Services\CertificateEligibility;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -24,13 +22,15 @@ class PendaftarResource extends Resource
     protected static ?string $pluralModelLabel = 'Daftar Pendaftar';
 
     public static function getEloquentQuery(): Builder
-        {
-            return parent::getEloquentQuery()
-                ->with([
-                    'user:id,name,email,nik,nomor_wa,created_at',
-                    'pelatihan:id,judul'
-                ]);
-        }
+    {
+        // Skor kelulusan ikut diambil sebagai subquery → tidak ada query tambahan per baris tabel
+        return CertificateEligibility::withScores(
+            parent::getEloquentQuery()->with([
+                'user:id,name,email,nik,nomor_wa,tempat_lahir,tanggal_lahir,created_at',
+                'pelatihan:id,judul',
+            ])
+        );
+    }
 
     public static function form(Form $form): Form
     {
@@ -70,29 +70,15 @@ class PendaftarResource extends Resource
 
                 Forms\Components\Placeholder::make('kelulusan_realtime')
                     ->label('Kelulusan (Realtime)')
-                    ->content(function ($record) {
-                        if (! $record) return '-';
+                    ->content(function (?CourseRegistration $record) {
+                        if (! $record) {
+                            return '-';
+                        }
 
-                        $examScore = ExamResult::where('user_id', $record->user_id)
-                            ->whereHas('exam', fn ($q) => $q->where('pelatihan_id', $record->pelatihan_id))
-                            ->avg('nilai') ?? 0;
+                        $scores = CertificateEligibility::forRegistration($record);
+                        $status = CertificateEligibility::passes($scores) ? 'Lulus' : 'Tidak Lulus';
 
-                        $dutyScore = DutySubmission::where('user_id', $record->user_id)
-                            ->whereNotNull('nilai')
-                            ->whereHas('duty', fn ($q) => $q->where('pelatihan_id', $record->pelatihan_id))
-                            ->avg('nilai') ?? 0;
-
-                        $attendanceCount = Attendance::where('user_id', $record->user_id)
-                            ->whereHas('schedule', fn ($q) => $q->where('pelatihan_id', $record->pelatihan_id))
-                            ->count();
-
-                        $lulus = ($examScore >= 50) && ($dutyScore >= 50) && ($attendanceCount >= 3);
-
-                        $examDisp = number_format((float) $examScore, 0);
-                        $dutyDisp = number_format((float) $dutyScore, 0);
-
-                        $detail = "Ujian: {$examDisp}, Tugas: {$dutyDisp}, Presensi: {$attendanceCount}";
-                        return ($lulus ? 'Lulus' : 'Tidak Lulus') . " ({$detail})";
+                        return $status . ' (' . CertificateEligibility::summary($scores) . ')';
                     }),
             ]);
     }
@@ -129,22 +115,9 @@ class PendaftarResource extends Resource
 
                 Tables\Columns\BadgeColumn::make('kelulusan_realtime')
                     ->label('Kelulusan')
-                    ->getStateUsing(function (CourseRegistration $record) {
-                        $examScore = ExamResult::where('user_id', $record->user_id)
-                            ->whereHas('exam', fn ($q) => $q->where('pelatihan_id', $record->pelatihan_id))
-                            ->avg('nilai') ?? 0;
-
-                        $dutyScore = DutySubmission::where('user_id', $record->user_id)
-                            ->whereNotNull('nilai')
-                            ->whereHas('duty', fn ($q) => $q->where('pelatihan_id', $record->pelatihan_id))
-                            ->avg('nilai') ?? 0;
-
-                        $attendanceCount = Attendance::where('user_id', $record->user_id)
-                            ->whereHas('schedule', fn ($q) => $q->where('pelatihan_id', $record->pelatihan_id))
-                            ->count();
-
-                        return (($examScore >= 50) && ($dutyScore >= 50) && ($attendanceCount >= 3)) ? 1 : 0;
-                    })
+                    ->getStateUsing(fn (CourseRegistration $record) => CertificateEligibility::passes(
+                        CertificateEligibility::forRegistration($record)
+                    ) ? 1 : 0)
                     ->colors([
                         'success' => 1,
                         'danger' => 0,

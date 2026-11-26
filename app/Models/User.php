@@ -142,7 +142,21 @@ class User extends Authenticatable implements FilamentUser
         return (bool) $this->is_admin;
     }
 
+    /** Cache avatar_url per request (exists() di S3 = 1 request HTTP). */
+    private ?array $avatarUrlCache = null;
+
     public function getAvatarUrlAttribute(): string
+    {
+        $key = (string) $this->avatar_path . '|' . $this->name;
+
+        if ($this->avatarUrlCache === null || $this->avatarUrlCache[0] !== $key) {
+            $this->avatarUrlCache = [$key, $this->resolveAvatarUrl()];
+        }
+
+        return $this->avatarUrlCache[1];
+    }
+
+    private function resolveAvatarUrl(): string
     {
         if ($this->avatar_path && Storage::disk('public')->exists($this->avatar_path)) {
             return Storage::disk('public')->url($this->avatar_path);

@@ -9,13 +9,16 @@ use Illuminate\Support\Facades\Storage;
 
 class AccountController extends Controller
 {
-    // === FUNGSI INI YANG HILANG DAN MENYEBABKAN ERROR ===
+    /** Field profil yang bisa diubah user dari halaman Akun. */
+    private const PROFILE_FIELDS = [
+        'name', 'tempat_lahir', 'tanggal_lahir', 'nomor_wa', 'alamat',
+        'nik', 'provinsi', 'kabupaten', 'kecamatan', 'kodepos',
+    ];
+
     public function index()
     {
-        // Menampilkan file view 'account.blade.php'
-        return view('account'); 
+        return view('account');
     }
-    // ====================================================
 
     public function updateProfile(Request $request)
     {
@@ -37,27 +40,20 @@ class AccountController extends Controller
         ]);
 
         if ($request->hasFile('avatar')) {
-            // Hapus foto lama jika ada
-            if ($user->avatar_path && Storage::disk('public')->exists($user->avatar_path)) {
-                Storage::disk('public')->delete($user->avatar_path);
+            $disk = Storage::disk('public');
+
+            // Hapus foto lama jika ada, lalu simpan yang baru
+            if ($user->avatar_path && $disk->exists($user->avatar_path)) {
+                $disk->delete($user->avatar_path);
             }
 
-            // Simpan foto baru
-            $path = $request->file('avatar')->store('avatars', 'public');
-            $user->avatar_path = $path;
+            $user->avatar_path = $request->file('avatar')->store('avatars', 'public');
         }
 
-        $user->name = $request->name;
-        $user->tempat_lahir = $request->tempat_lahir;
-        $user->tanggal_lahir = $request->tanggal_lahir;
-        $user->nomor_wa = $request->nomor_wa;
-        $user->alamat = $request->alamat;
-        $user->nik = $request->nik;
-        $user->provinsi = $request->provinsi;
-        $user->kabupaten = $request->kabupaten;
-        $user->kecamatan = $request->kecamatan;
-        $user->kodepos = $request->kodepos;
-        $user->profile_completed = true; // Tandai bahwa profil sudah lengkap
+        foreach (self::PROFILE_FIELDS as $field) {
+            $user->{$field} = $request->input($field);
+        }
+        $user->profile_completed = true;
         $user->save();
 
         return back()->with('status', 'Profil berhasil diperbarui.');

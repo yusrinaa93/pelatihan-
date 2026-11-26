@@ -3,93 +3,71 @@
 namespace App\Http\Controllers;
 
 use App\Models\Exam;
-use App\Models\Option;
 use App\Models\ExamResult;
+use App\Models\Option;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class ExamController extends Controller
 {
     /**
-     * Menampilkan halaman DAFTAR UJIAN (View 1)
-     * Ini akan dipanggil oleh route('exam').
-     */
-    public function index()
-    {
-        // Ambil semua ujian, plus jumlah soalnya
-        $exams = Exam::withCount('questions')->get();
-        
-        // Kirim data 'exams' (jamak) ke view 'exam.blade.php'
-        return view('exam', compact('exams')); 
-    }
-
-    /**
-     * Menampilkan halaman PENGERJAAN SOAL (View 2)
-     * Ini akan dipanggil oleh route('exams.show').
+     * Halaman pengerjaan soal.
      */
     public function show(Exam $exam)
     {
-        // Ambil 1 ujian, beserta SEMUA soal DAN pilihan jawabannya
-        $exam->load('questions.options'); 
-        
-        // Kirim data 'exam' (tunggal) ke view 'exam-show.blade.php'
+        $exam->load('questions.options');
+
         return view('exam-show', compact('exam'));
     }
 
     /**
-     * Memproses jawaban dan menghitung skor (Logika Inti)
-     * Ini akan dipanggil oleh route('exams.submit').
+     * Proses jawaban dan hitung skor.
      */
     public function submit(Request $request, Exam $exam)
     {
-        // 1. Ambil semua jawaban dari form
-        $answers = $request->input('answers'); // Format: [question_id => option_id]
-        
-        $totalQuestions = $exam->questions->count();
-        $correctAnswers = 0;
-
-        // 2. Ambil semua ID pilihan jawaban yang benar untuk kuis ini
-        $correctOptionIds = Option::whereIn('question_id', $exam->questions->pluck('id'))
-                                  ->where('benar', true)
-                                  ->pluck('id');
-        
-        // 3. Loop dan cek jawaban user
-        if (!empty($answers)) {
-            foreach ($answers as $questionId => $optionId) {
-                // Jika ID jawaban user ada di daftar jawaban benar
-                if ($correctOptionIds->contains($optionId)) {
-                    $correctAnswers++;
-                }
-            }
+        // Deadline juga dicek di server (sebelumnya hanya tombol di UI yang dinonaktifkan)
+        if ($exam->is_deadline_passed) {
+            return redirect()->route('my-courses.show', $exam->pelatihan_id)
+                ->with('error', 'Deadline ujian sudah lewat, jawaban tidak dapat dikumpulkan.')
+                ->withFragment('tab-ujian');
         }
 
-        // 4. Hitung skor
-        $nilai = ($totalQuestions > 0) ? round(($correctAnswers / $totalQuestions) * 100) : 0;
+        $answers = (array) $request->input('answers', []); // [question_id => option_id]
+        $questionIds = $exam->questions()->pluck('id');
 
-        // 5. Simpan ke database
-        // Pastikan Model ExamResult punya $fillable!
+        // [question_id => [option_id benar, ...]]
+        $correctOptions = Option::whereIn('question_id', $questionIds)
+            ->where('benar', true)
+            ->get(['id', 'question_id'])
+            ->groupBy('question_id')
+            ->map(fn ($options) => $options->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        // Hanya hitung jawaban untuk soal milik ujian ini (cegah skor > 100 dari request yang dimanipulasi)
+        $correctAnswers = collect($answers)
+            ->filter(fn ($optionId, $questionId) => in_array((int) $optionId, $correctOptions->get($questionId, []), true))
+            ->count();
+
+        $totalQuestions = $questionIds->count();
+        $nilai = $totalQuestions > 0 ? round(($correctAnswers / $totalQuestions) * 100) : 0;
+
         $result = ExamResult::create([
-            'user_id' => Auth::id(), // ID user yang sedang login
+            'user_id' => Auth::id(),
             'exam_id' => $exam->id,
-            'nilai'   => $nilai,
+            'nilai' => $nilai,
         ]);
 
-        // 6. Arahkan ke halaman hasil
         return redirect()->route('exams.result', $result->id);
     }
 
     /**
-     * Menampilkan halaman HASIL UJIAN (View 3)
-     * Ini akan dipanggil oleh route('exams.result').
+     * Halaman hasil ujian (hanya pemilik nilai).
      */
-    public function result(ExamResult $examResult) // Ganti nama variabel
+    public function result(ExamResult $examResult)
     {
-        // Pastikan user hanya bisa lihat nilainya sendiri
-        if ($examResult->user_id != Auth::id()) {
-            abort(403, 'Anda tidak diizinkan mengakses halaman ini.');
-        }
-        
-        // Kirim data 'examResult' ke view 'exam-result.blade.php'
-        return view('exam-result', ['result' => $examResult]); // Kirim sbg 'result'
+        abort_if($examResult->user_id != Auth::id(), 403, 'Anda tidak diizinkan mengakses halaman ini.');
+
+        $examResult->loadMissing('exam');
+
+        return view('exam-result', ['result' => $examResult]);
     }
 }

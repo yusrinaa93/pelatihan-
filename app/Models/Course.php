@@ -28,6 +28,43 @@ class Course extends Model
         'sertifikat_aktif' => 'boolean',
     ];
 
+    // ===== Relasi =====
+    public function registrations()
+    {
+        return $this->hasMany(CourseRegistration::class, 'pelatihan_id');
+    }
+
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class, 'pelatihan_id');
+    }
+
+    public function duties()
+    {
+        return $this->hasMany(Duty::class, 'pelatihan_id');
+    }
+
+    public function exams()
+    {
+        return $this->hasMany(Exam::class, 'pelatihan_id');
+    }
+
+    // Relasi "through" dipakai untuk menghitung progress peserta via withCount()
+    public function attendances()
+    {
+        return $this->hasManyThrough(Attendance::class, Schedule::class, 'pelatihan_id', 'schedule_id');
+    }
+
+    public function dutySubmissions()
+    {
+        return $this->hasManyThrough(DutySubmission::class, Duty::class, 'pelatihan_id', 'duty_id');
+    }
+
+    public function examResults()
+    {
+        return $this->hasManyThrough(ExamResult::class, Exam::class, 'pelatihan_id', 'exam_id');
+    }
+
     public function getRegistrationEndedAttribute(): bool
     {
         if (! $this->tanggal_selesai) {

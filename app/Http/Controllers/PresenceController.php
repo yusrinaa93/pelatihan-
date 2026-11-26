@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Attendance;
-use App\Models\Schedule; // <-- Penting: Jangan lupa import ini
+use App\Models\Schedule;
 use Illuminate\Support\Facades\Auth;
 
 class PresenceController extends Controller

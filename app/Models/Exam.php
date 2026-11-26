@@ -5,8 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use App\Models\Question;
-use App\Models\ExamResult;
 
 class Exam extends Model
 {
@@ -48,6 +46,11 @@ class Exam extends Model
 
     public function getIsCompletedAttribute()
     {
+        // Sudah dihitung lewat withExists(['results as is_completed' => ...]) → tanpa query tambahan
+        if (array_key_exists('is_completed', $this->attributes)) {
+            return (bool) $this->attributes['is_completed'];
+        }
+
         if (! Auth::check()) {
             return false;
         }

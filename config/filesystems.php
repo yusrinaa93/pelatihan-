@@ -38,23 +38,32 @@ return [
             'report' => false,
         ],
 
-        // 'public' => [
-        //     'driver' => 'local',
-        //     'root' => storage_path('app/public'),
-        //     'url' => env('APP_URL').'/storage',
-        //     'visibility' => 'public',
-        //     'throw' => false,
-        //     'report' => false,
-        // ],
-
-        'public' => [
-            'driver' => 'local',
-            'root' => public_path('uploads'), // UBAH INI: Simpan langsung di folder public/uploads
-            'url' => env('APP_URL').'/uploads', // UBAH INI: URL aksesnya jadi /uploads
-            'visibility' => 'public',
-            'throw' => false,
-            'report' => false,
-        ],
+        // Disk untuk semua file upload (cover pelatihan, avatar, file tugas).
+        // - Lokal (default): folder public/uploads, diakses lewat APP_URL/uploads.
+        // - Hosting tanpa disk permanen (mis. Render free): set PUBLIC_DISK_DRIVER=s3
+        //   agar file disimpan di object storage S3-compatible (mis. Supabase Storage).
+        'public' => env('PUBLIC_DISK_DRIVER', 'local') === 's3'
+            ? [
+                'driver' => 's3',
+                'key' => env('AWS_ACCESS_KEY_ID'),
+                'secret' => env('AWS_SECRET_ACCESS_KEY'),
+                'region' => env('AWS_DEFAULT_REGION'),
+                'bucket' => env('AWS_BUCKET'),
+                'url' => env('AWS_URL'), // URL publik bucket, dipakai Storage::url()
+                'endpoint' => env('AWS_ENDPOINT'),
+                'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+                'visibility' => 'public',
+                'throw' => false,
+                'report' => false,
+            ]
+            : [
+                'driver' => 'local',
+                'root' => public_path('uploads'),
+                'url' => env('APP_URL').'/uploads',
+                'visibility' => 'public',
+                'throw' => false,
+                'report' => false,
+            ],
 
         's3' => [
             'driver' => 's3',
